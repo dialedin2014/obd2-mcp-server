@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "obd2-mock": {
+      "command": "C:\\src\\git\\gh\\obd2-mcp-server\\.venv\\Scripts\\obd2-mcp.exe",
+      "args": ["--mock"]
+    },
+    "obd2-dakota": {
+      "command": "C:\\src\\git\\gh\\obd2-mcp-server\\.venv\\Scripts\\obd2-mcp.exe",
+      "args": ["--port", "COM5"]
+    }
+  }
+}

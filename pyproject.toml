@@ -24,7 +24,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Interface Engine/Protocol Translator",
 ]
 dependencies = [
-    "mcp>=1.0.0",
+    "mcp>=1.0.0,<2",  # 2.x removed the @server.list_tools() decorator API
     "obd>=0.7.2",
 ]
 
