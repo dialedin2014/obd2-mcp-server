@@ -13,6 +13,54 @@ logger = logging.getLogger(__name__)
 
 
 # ---------------------------------------------------------------------------
+# Response decoding helpers
+# ---------------------------------------------------------------------------
+
+def decode_vin(messages: list[Any]) -> str:
+    """Decode a mode 09 PID 02 (VIN) response from its raw message bytes.
+
+    python-obd's built-in decoder assumes the CAN layout (one count byte before
+    the 17 characters). Legacy protocols such as J1850 VPW pad with three zero
+    bytes instead, and the decoder drops the first VIN character. Taking the
+    last 17 alphanumeric bytes after the mode/PID header works for both.
+    """
+    for msg in messages:
+        payload = bytes(msg.data)[2:]  # strip 0x49 0x02
+        chars = "".join(chr(b) for b in payload if chr(b).isascii() and chr(b).isalnum())
+        if chars:
+            return chars[-17:]
+    return ""
+
+
+def status_to_dict(status: Any) -> dict[str, Any]:
+    """Flatten a python-obd Status (PID 01 01) into plain JSON-friendly data."""
+    monitors = {
+        name: "complete" if test.complete else "incomplete"
+        for name, test in vars(status).items()
+        if hasattr(test, "available") and getattr(test, "available", False)
+    }
+    return {
+        "check_engine_light": bool(status.MIL),
+        "dtc_count": int(status.DTC_count),
+        "ignition_type": status.ignition_type,
+        "readiness_monitors": monitors,
+    }
+
+
+def to_jsonable(value: Any) -> Any:
+    """Convert python-obd response values into JSON-serialisable data."""
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, (bytes, bytearray)):
+        return bytes(value).decode("ascii", errors="replace")
+    if isinstance(value, (list, tuple)):
+        return [to_jsonable(v) for v in value]
+    if hasattr(value, "MIL") and hasattr(value, "DTC_count"):
+        return status_to_dict(value)
+    return str(value)
+
+
+# ---------------------------------------------------------------------------
 # Data models
 # ---------------------------------------------------------------------------
 
@@ -143,47 +191,46 @@ class RealOBDConnection:
         response = self._conn.query(cmd)
         return not response.is_null()
 
+    def _read(self, cmd: Any) -> SensorReading | None:
+        response = self._conn.query(cmd)
+        if response.is_null():
+            return None
+        val = response.value
+        if hasattr(val, "magnitude") and hasattr(val, "units"):
+            return SensorReading(pid=cmd.name, name=cmd.desc,
+                                 value=val.magnitude, unit=str(val.units))
+        return SensorReading(pid=cmd.name, name=cmd.desc, value=to_jsonable(val), unit="")
+
     def get_live_data(self, pids: list[str] | None = None) -> list[SensorReading]:
         readings: list[SensorReading] = []
         if pids:
             for pid_name in pids:
                 if hasattr(self._obd.commands, pid_name.upper()):
-                    cmd = getattr(self._obd.commands, pid_name.upper())
-                    response = self._conn.query(cmd)
-                    if not response.is_null():
-                        val = response.value
-                        unit = str(val.units) if hasattr(val, "units") else ""
-                        magnitude = val.magnitude if hasattr(val, "magnitude") else val
-                        readings.append(SensorReading(
-                            pid=pid_name,
-                            name=cmd.name,
-                            value=magnitude,
-                            unit=unit,
-                        ))
+                    reading = self._read(getattr(self._obd.commands, pid_name.upper()))
+                    if reading:
+                        readings.append(reading)
         else:
-            # Return a standard set of common PIDs
-            for cmd in self._obd.commands[1]:  # mode 01
-                if cmd and self._conn.supports(cmd):
-                    response = self._conn.query(cmd)
-                    if not response.is_null():
-                        val = response.value
-                        unit = str(val.units) if hasattr(val, "units") else ""
-                        magnitude = val.magnitude if hasattr(val, "magnitude") else val
-                        readings.append(SensorReading(
-                            pid=cmd.name,
-                            name=cmd.desc,
-                            value=magnitude,
-                            unit=unit,
-                        ))
+            # Every supported mode 01 PID, minus the "supported PIDs" bitmaps
+            for cmd in self._obd.commands[1]:
+                if cmd and not cmd.name.startswith("PIDS_") and self._conn.supports(cmd):
+                    reading = self._read(cmd)
+                    if reading:
+                        readings.append(reading)
         return readings
 
     def get_vehicle_info(self) -> VehicleInfo:
         info = VehicleInfo()
-        # VIN
+        # VIN — force the query: older vehicles answer mode 09 PID 02 even
+        # though their mode 09 support bitmap doesn't advertise it.
         if hasattr(self._obd.commands, "VIN"):
-            resp = self._conn.query(self._obd.commands.VIN)
+            resp = self._conn.query(self._obd.commands.VIN, force=True)
+            if resp.messages:
+                info.vin = decode_vin(resp.messages)
+        # OBD standard the vehicle conforms to (PID 01 1C)
+        if hasattr(self._obd.commands, "OBD_COMPLIANCE"):
+            resp = self._conn.query(self._obd.commands.OBD_COMPLIANCE)
             if not resp.is_null():
-                info.vin = str(resp.value)
+                info.obd_standard = str(resp.value)
         # ECU name
         if hasattr(self._obd.commands, "ECU_NAME"):
             resp = self._conn.query(self._obd.commands.ECU_NAME)
