@@ -136,7 +136,59 @@ and the MX+ is paired, since the server only connects at startup.
   - `get_live_data` without a PID list includes raw bitmaps and a Python object
     repr for `STATUS`.
 
-## 5. Possible code follow-ups (not done)
+### Fixed on the branch since then
+- VIN decodes in full on J1850 (forced mode 09 query, raw-byte decode), and
+  `obd_standard` is filled in. `get_live_data` drops the PIDS_* bitmaps and
+  reports STATUS as check engine light / DTC count / readiness monitors.
+- **No reply no longer looks like "clean".** After the truck stalled, `read_dtc`
+  said "No DTCs, all modules clean" because python-obd's null response was
+  treated as an empty code list. `get_dtcs` now raises `VehicleNoResponse`, so
+  the tool returns an error saying the vehicle didn't answer. Empty live data
+  now carries a note explaining the same thing.
+- The MCP server running inside Claude Code only picks up code changes after
+  a restart (`/mcp`, then reconnect `obd2-dakota`, or restart Claude Code).
+
+## 5. Idle / stall testing (2026-11-30)
+
+Symptom: stalls at idle when cold unless held at about 1100 RPM. Server added to
+Claude Code as `obd2-dakota` (`--port COM5`); readings came through the MCP tools.
+
+- **Warming up at about 1150 RPM:** intake pressure 22–25 kPa (strong vacuum, a big
+  leak is unlikely), long-term trims +3.9% / +1.6%, timing about 25–27°.
+- **Still open loop at 83°C.** Front O2 sensors were a flat 0.15–0.2 V and never
+  switched. That matches P0032/P0052: the upstream sensors aren't working, so the
+  PCM runs on its built-in fuel settings.
+- **Warm, in Park, pedal released:** about 500–530 RPM (normal is roughly 650–750),
+  throttle closed (12.2%), 35 kPa, timing held at 20°. The PCM is propping up
+  the idle with spark advance, which means it's short of idle air.
+- **Shifted into Drive (foot on brake):** no stall. RPM went 554 → 622, 44 kPa.
+  The torque converter clutch is not stuck locked, and the IAC can still open.
+- **Shifted back to Park: stalled.** Load drops, the IAC closes, and airflow
+  undershoots. This is a classic dirty throttle body / IAC symptom.
+- After the stall: the same 9 codes, no idle-control code (P0505).
+  The engine reached 91°C.
+
+**Working diagnosis:** a carbon-restricted throttle body / IAC passage, probably
+made worse by the dead upstream O2 sensors. The transmission codes are a separate issue.
+
+**Plan, cheapest first:**
+1. Clean the throttle body and IAC passage (engine off), then idle about 10 minutes
+   without touching the pedal so the PCM relearns the idle. Retest a cold start.
+2. If it still stalls cold, replace the IAC valve.
+3. O2 heaters: check the shared wiring, connectors and fuses first (both banks
+   failed together), then replace both upstream sensors.
+4. Transmission: check the fluid level and condition (hot, running, in Park).
+   Ratio codes in 2/3/4 plus P0876 need a transmission shop or a Chrysler-capable
+   tool (likely a 45RFE behind the 4.7L).
+5. Gas cap for P0456/P0440.
+
+Limits of generic OBD-II on this truck: no IAC position, no transmission
+controller data, no idle relearn command. Those need a Chrysler-enhanced tool.
+
+Safety until it's fixed: it can stall when shifting or coasting to a stop, which
+loses power steering and brake assist.
+
+## 6. Possible code follow-ups (not done)
 - Lower python-obd `fast` mode / add a `--no-fast` flag if VPW reads are flaky.
 - Make `list_modules` report the real protocol instead of a fake CAN address.
 - Add reconnect-on-demand so the server survives starting before the truck is on.
