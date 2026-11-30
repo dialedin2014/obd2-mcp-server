@@ -12,6 +12,14 @@ from typing import Any, Protocol
 logger = logging.getLogger(__name__)
 
 
+class VehicleNoResponse(RuntimeError):
+    """The adapter is connected but the vehicle didn't answer a request.
+
+    Raised instead of returning an empty result so callers can't mistake
+    "no reply" (key off, ECU rebooting after a stall) for "no codes".
+    """
+
+
 # ---------------------------------------------------------------------------
 # Response decoding helpers
 # ---------------------------------------------------------------------------
@@ -180,7 +188,12 @@ class RealOBDConnection:
         cmd = self._obd.commands.GET_DTC
         response = self._conn.query(cmd)
         if response.is_null():
-            return []
+            # A vehicle with no codes still replies (an empty list); a null
+            # response means it didn't answer at all.
+            raise VehicleNoResponse(
+                "The vehicle did not respond to the trouble-code request. This does NOT "
+                "mean there are no codes. Check that the ignition is ON and retry."
+            )
         dtcs: list[DTC] = []
         for code, desc in response.value:
             dtcs.append(DTC(code=code, description=desc or "Unknown"))

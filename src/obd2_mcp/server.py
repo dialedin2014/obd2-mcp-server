@@ -411,10 +411,17 @@ async def _handle_get_live_data(args: dict[str, Any]) -> list[TextContent]:
             "unit": r.unit,
         })
 
-    return _json_response({
+    result: dict[str, Any] = {
         "reading_count": len(data),
         "readings": data,
-    })
+    }
+    if not data:
+        result["note"] = (
+            "No readings returned. The vehicle may not be responding "
+            "(ignition off, or the ECU restarting after a stall), or the "
+            "requested PIDs are not supported."
+        )
+    return _json_response(result)
 
 
 async def _handle_get_vehicle_info(args: dict[str, Any]) -> list[TextContent]:
