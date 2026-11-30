@@ -112,7 +112,31 @@ and the MX+ is paired, since the server only connects at startup.
 - "Show live data at idle. Are the fuel trims and coolant temp normal?"
 - Don't clear codes until you've written them down and understood them.
 
-## 4. Possible code follow-ups (not done)
+## 4. First connection to the truck (2026-11-30)
+
+- MX+ paired as **COM5** (outgoing). COM6 is the incoming port; ignore it.
+  Windows shows the MX+ as "Not connected" except while a program has COM5 open.
+  That's normal.
+- First attempt failed with `OSError 121 semaphore timeout` because **the phone
+  (OBDLink app) was holding the MX+**. It allows only one Bluetooth client at a
+  time. Turn off phone Bluetooth before using the Surface.
+- Confirmed: **SAE J1850 VPW**, 52 supported commands, key ON / engine off.
+  `check_adapter.py` and `smoke_test.py --port COM5` both work.
+- Stored codes (the MCP `read_dtc` got all 9; the direct check's single read only got the first 5):
+  - EVAP: P0456 (very small leak), P0440
+  - O2 heaters: P0032 (bank 1 sensor 1), P0052 (bank 2 sensor 1), both "circuit high"
+  - Transmission: P0700 (MIL request), P0876 (TFP sensor D range/performance),
+    P0732 / P0733 / P0734 (incorrect ratio in gears 2, 3 and 4)
+- Engine-off live data isn't meaningful (fuel trims showed -32.8%, timing -64°).
+  Re-read with the engine running and warm.
+- Code issues seen on the real truck:
+  - `get_vehicle_info` VIN comes back empty. python-obd thinks mode 09 is
+    unsupported, but a forced query (`force=True`) returns it, minus its first
+    character.
+  - `get_live_data` without a PID list includes raw bitmaps and a Python object
+    repr for `STATUS`.
+
+## 5. Possible code follow-ups (not done)
 - Lower python-obd `fast` mode / add a `--no-fast` flag if VPW reads are flaky.
 - Make `list_modules` report the real protocol instead of a fake CAN address.
 - Add reconnect-on-demand so the server survives starting before the truck is on.
