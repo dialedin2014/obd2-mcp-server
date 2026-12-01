@@ -31,6 +31,8 @@ This is an early alpha built in a weekend. I'm a JavaScript/TypeScript developer
 
 ## Quick start
 
+> **On Windows?** See [docs/WINDOWS.md](docs/WINDOWS.md) for install, Bluetooth pairing, finding the COM port, and Claude configuration.
+
 ### One-command setup (macOS & Linux)
 
 ```bash
@@ -90,6 +92,7 @@ The config file lives at:
 
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 - **Linux:** `~/.config/Claude/claude_desktop_config.json`
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json` (see [docs/WINDOWS.md](docs/WINDOWS.md) for a Windows example)
 
 Open it (create if it doesn't exist) and add:
 
@@ -119,7 +122,7 @@ Use the full path to the `obd2-mcp` binary inside the venv so Claude Desktop can
 
 - Python 3.10+ (the `mcp` SDK requires it — macOS ships with 3.9 which won't work; use `brew install python@3.12`)
 - Any ELM327-compatible OBD-II adapter (for real mode)
-- Tested with: Vgate vLinker FD (Bluetooth) on macOS
+- Tested with: Vgate vLinker FD (Bluetooth) on macOS; OBDLink MX+ (Bluetooth) on Windows 11 ARM64
 
 ## DTC Code Database
 
