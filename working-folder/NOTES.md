@@ -13,6 +13,7 @@ To remove it later: `git rm -r working-folder && git commit -m "Remove working-f
 | `smoke_test.py` | Starts the MCP server like Claude would and calls every tool (mock or `--port COMx`) |
 | `mcp-config.json` | MCP server entries (mock + real truck) for Claude Code / Claude Desktop |
 | `FEATURE-module-scanning.md` | Design draft: reading codes from every module (body, ABS, airbag…) |
+| `PR-STATUS.md` | Which fork branches are ready for upstream PRs, with links, titles and descriptions |
 
 ---
 
