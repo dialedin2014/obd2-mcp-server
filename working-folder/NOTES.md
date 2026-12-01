@@ -12,6 +12,7 @@ To remove it later: `git rm -r working-folder && git commit -m "Remove working-f
 | `check_adapter.py` | Talks to the adapter directly with python-obd (no MCP). Run this first on the truck |
 | `smoke_test.py` | Starts the MCP server like Claude would and calls every tool (mock or `--port COMx`) |
 | `mcp-config.json` | MCP server entries (mock + real truck) for Claude Code / Claude Desktop |
+| `FEATURE-module-scanning.md` | Design draft: reading codes from every module (body, ABS, airbag…) |
 
 ---
 
