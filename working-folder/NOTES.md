@@ -156,11 +156,22 @@ This replaces an earlier version that was too confident. It separates what was
 measured or reported from what is only inferred.
 
 ### Owner's history
-- Parked 10 minutes at a store; the problem began on the next start. No fuel bought.
-- A few drives earlier: a very subtle idle sag when coming to a stoplight.
-- Revs cleanly. Needed about 1100 RPM to stay running while warming up.
-- Around 83°C the fan clutch seemed to disengage and the engine ran smoother.
-- Transmission trouble got much better by itself a couple of months ago.
+As reported by the owner:
+- Onset was sudden: parked at a convenience store for 10 minutes, and the problem
+  began when restarting. No fuel was bought.
+- A few drives before that: a very, very subtle sag in idle coming to a stoplight.
+- While warming up, RPM had to be held at about 1100 to keep it from stalling.
+- Revs cleanly.
+- Right when the temperature hit the test target (announced at 83°C), it sounded like
+  the fan clutch disengaged and the engine began running much more smoothly.
+- After the Drive test, it stalled going back into Park.
+- Transmission: had issues like those described in the session, which went away by
+  themselves a couple of months ago, or at least got a lot better. (Described then:
+  starting in 2nd, revving high or flaring between shifts, or shifting normally after
+  a restart and then not. The owner didn't say which applied.)
+
+Not yet known: whether it idles unaided from a cold start, the elevation (79 kPa
+suggests about 2,000 m), and any recent repairs, battery work, rain or rodents.
 
 ### Measured (generic OBD-II, a few samples only)
 
