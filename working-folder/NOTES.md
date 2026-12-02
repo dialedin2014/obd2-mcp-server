@@ -39,28 +39,28 @@ Install command that works on this machine (from the repo root):
 
 ## 2. What to expect from a 2004 Dakota
 
-- **Protocol: SAE J1850 VPW** (Chrysler's pre-CAN OBD-II bus, 10.4 kbps). The MX+
-  supports it. The server goes through python-obd, which auto-detects the protocol,
-  so no code change is needed to connect.
-- **Generic OBD-II only.** Chrysler's body/airbag/ABS modules on this truck sit on a
-  proprietary bus (PCI) that generic OBD-II requests don't reach. Expect
-  **P-codes from the engine/transmission controller (PCM)** only. B/C/U codes from
-  other modules won't appear, unlike the Ford mock demo.
-- What should work: `read_dtc` (stored codes), `get_live_data` (RPM, temps, fuel
-  trims, O2, etc.), `clear_dtc`, and `explain_dtc` / `search_dtc_database`. The
-  database has 423 Dodge, 222 Chrysler and 202 Jeep codes, plus generic codes.
-- What will be weak or misleading with the current code (`obd_connection.py`):
-  - `get_vehicle_info`: the VIN request (mode 09) is often unsupported on 2004
-    trucks, so it will likely come back blank.
-  - `list_modules` always reports one "ECM at 0x7E0". That's a CAN address, which
-    is cosmetic and wrong on J1850.
-  - `get_freeze_frame` returns an empty frame. It's a stub for real adapters.
+- **Protocol: SAE J1850 VPW**, confirmed on the truck (10.4 kbps, pre-CAN). The
+  server goes through python-obd, which detected it automatically.
+- **Generic OBD-II returned powertrain codes only:** 9 P-codes, including
+  transmission codes. No B/C/U codes have been seen.
+- **Other modules probably share this bus.** Chrysler's PCI bus is J1850 VPW, so
+  body, ABS and airbag modules are likely reachable through the same port, but they
+  need Chrysler-specific requests that the server doesn't send. This isn't verified
+  on the Dakota; see `FEATURE-module-scanning.md`.
+- **Works on the truck:** `read_dtc`, `get_live_data`, and `get_vehicle_info` (VIN
+  and OBD standard, after the fixes in section 4). `clear_dtc` has only been
+  tested for its refusal without confirmation. The database has 423 Dodge, 222
+  Chrysler and 202 Jeep codes.
+- **Still weak or misleading** (`obd_connection.py`):
+  - `list_modules` always reports one "ECM at 0x7E0", a CAN address that is wrong
+    on J1850.
+  - `get_freeze_frame` is a stub for real adapters.
   - The `module` argument of `read_dtc` / `clear_dtc` is ignored on real adapters.
-  - `explain_dtc` isn't tied to the vehicle's make. A code can come back with,
-    say, BMW wording. When reading the explanations, prefer `search_dtc_database`
-    or the Dodge brand list.
-  - The server connects **once at startup**. If the truck is off or the adapter
-    isn't reachable then, it stays disconnected until restarted.
+  - `explain_dtc` isn't tied to the vehicle's make, so a code can come back with
+    BMW wording.
+  - The server connects **once at startup**. If the truck or adapter isn't reachable
+    then, it stays disconnected until restarted. It did recover without a restart
+    after the truck stalled and the key was back ON.
 
 ## 3. Step-by-step plan
 
