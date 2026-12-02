@@ -150,45 +150,71 @@ and the MX+ is paired, since the server only connects at startup.
 - The MCP server running inside Claude Code only picks up code changes after
   a restart (`/mcp`, then reconnect `obd2-dakota`, or restart Claude Code).
 
-## 5. Idle / stall testing (2026-11-30)
+## 5. Idle / stall testing (2026-11-30, diagnosis revised 2026-12-01)
 
-Symptom: stalls at idle when cold unless held at about 1100 RPM. Server added to
-Claude Code as `obd2-dakota` (`--port COM5`); readings came through the MCP tools.
+This replaces an earlier version that was too confident. It separates what was
+measured or reported from what is only inferred.
 
-- **Warming up at about 1150 RPM:** intake pressure 22–25 kPa (strong vacuum, a big
-  leak is unlikely), long-term trims +3.9% / +1.6%, timing about 25–27°.
-- **Still open loop at 83°C.** Front O2 sensors were a flat 0.15–0.2 V and never
-  switched. That matches P0032/P0052: the upstream sensors aren't working, so the
-  PCM runs on its built-in fuel settings.
-- **Warm, in Park, pedal released:** about 500–530 RPM (normal is roughly 650–750),
-  throttle closed (12.2%), 35 kPa, timing held at 20°. The PCM is propping up
-  the idle with spark advance, which means it's short of idle air.
-- **Shifted into Drive (foot on brake):** no stall. RPM went 554 → 622, 44 kPa.
-  The torque converter clutch is not stuck locked, and the IAC can still open.
-- **Shifted back to Park: stalled.** Load drops, the IAC closes, and airflow
-  undershoots. This is a classic dirty throttle body / IAC symptom.
-- After the stall: the same 9 codes, no idle-control code (P0505).
-  The engine reached 91°C.
+### Owner's history
+- Parked 10 minutes at a store; the problem began on the next start. No fuel bought.
+- A few drives earlier: a very subtle idle sag when coming to a stoplight.
+- Revs cleanly. Needed about 1100 RPM to stay running while warming up.
+- Around 83°C the fan clutch seemed to disengage and the engine ran smoother.
+- Transmission trouble got much better by itself a couple of months ago.
 
-**Working diagnosis:** a carbon-restricted throttle body / IAC passage, probably
-made worse by the dead upstream O2 sensors. The transmission codes are a separate issue.
+### Measured (generic OBD-II, a few samples only)
 
-**Plan, cheapest first:**
-1. Clean the throttle body and IAC passage (engine off), then idle about 10 minutes
-   without touching the pedal so the PCM relearns the idle. Retest a cold start.
-2. If it still stalls cold, replace the IAC valve.
-3. O2 heaters: check the shared wiring, connectors and fuses first (both banks
-   failed together), then replace both upstream sensors.
-4. Transmission: check the fluid level and condition (hot, running, in Park).
-   Ratio codes in 2/3/4 plus P0876 need a transmission shop or a Chrysler-capable
-   tool (likely a 45RFE behind the 4.7L).
-5. Gas cap for P0456/P0440.
+| Condition | RPM | MAP | Timing | Other |
+|---|---|---|---|---|
+| Held, 59°C | 1151 | 25 kPa | 25.5° | throttle 14.9%, LTFT +3.9 / +1.6% |
+| Held, 83°C | 1327 | 22 kPa | 27° | throttle 14.9% |
+| Park, pedal released | 503–531 | 35 kPa | 20° | throttle 12.2% |
+| Drive, foot on brake | 554–622 | 43–44 kPa | 6–16.5° | load 27–28% |
 
-Limits of generic OBD-II on this truck: no IAC position, no transmission
-controller data, no idle relearn command. Those need a Chrysler-enhanced tool.
+- Stalled on the shift back to Park (reported; not captured in the data).
+- Key-on MAP was 79 kPa. Engine-off O2 readings were 1.27 V on all four sensors.
+- Front O2: B1S1 0.155–0.195 V in three samples, B2S1 0.215 V in one sample. Too
+  few samples to say they never switched.
+- Open loop in both fuel-status samples (59°C and 83°C). The reported reason was
+  "engine load OR fuel cut due to deceleration", not an O2 fault.
+- Same 9 codes after the stall; no P0505. Coolant 91°C.
+- Distance with the check engine light on: 14,302 km. Doesn't date any one code.
 
-Safety until it's fixed: it can stall when shifting or coasting to a stop, which
-loses power steering and brake assist.
+### Interpretation (not proven)
+- **Leading suspect: IAC motor, plunger or passage sticking.** The earlier sag plus
+  sudden onset after a restart fits a sticky plunger. Buildup may contribute, but
+  buildup alone usually worsens gradually.
+- **The IAC is not cleared.** No IAC position was read; the sensor read was throttle
+  position. Higher RPM in Drive and no P0505 don't prove the motor works.
+- **Purge valve stuck open** is possible (P0440/P0456 don't prove it).
+- **Fuel pressure is lower on the list** because it revs cleanly, but not cleared.
+  As far as known there is no pressure sensor, so it needs a gauge. Open-loop
+  trims don't clear fueling.
+- **Vacuum leak:** strong manifold vacuum makes a big leak less likely, not impossible.
+- **O2 heaters:** shared wiring, power or PCM fault possible. They may not explain
+  the open loop; flat readings could also be a real lean condition.
+- **Converter clutch stuck on:** less likely (idled in Drive), not ruled out.
+- **Transmission codes** are stored and may date from the earlier rough spell.
+  Improving by itself doesn't mean fixed.
+- **Recent battery disconnect:** less likely, since codes and distance survived.
+
+### Plan
+1. Battery voltage, grounds, fuses, connectors, rodent damage; IAC plug.
+2. Key off: remove the IAC, inspect and photograph the plunger and passage, clean.
+   Don't move the plunger by hand or turn the key on while it's out. Check the
+   O-ring. Verify screw torque (about 60 in-lb from memory) in the manual.
+   The air box/duct only has to come off if needed for access or bore cleaning.
+3. At idle, pinch the purge hose and see if the idle improves.
+4. Still bad: replace the IAC and follow the service manual's relearn procedure.
+5. Still bad: fuel pressure gauge test; check MAP, throttle and coolant sensors.
+6. Separately: O2 heater circuits, transmission fluid, gas cap.
+
+Heavy carbon supports cleaning; a clean plunger points to the motor or wiring.
+
+Generic OBD-II here gives no IAC position or detailed transmission data.
+
+**Safety:** don't drive it until the stalling is fixed. A stall loses power steering
+and reduces brake assist. Run it outdoors only.
 
 ## 6. Possible code follow-ups (not done)
 - Lower python-obd `fast` mode / add a `--no-fast` flag if VPW reads are flaky.
